@@ -1,0 +1,536 @@
+{
+ "simulated": true,
+ "note": "Giudizi simulati con il FakeLLM dei test su paper sintetici. Rigenerare con genera_feed.py e il modello vero.",
+ "generated_at": "2026-11-29T17:14:04+00:00",
+ "model": "simulato",
+ "results": {
+  "cardio": {
+   "verification_id": "2b58921186b2",
+   "text": "Regular physical activity reduces cardiovascular risk by approximately 30%.",
+   "score": 75.0,
+   "verdict": "Mostly supported",
+   "confidence": "high",
+   "coverage": 1.0,
+   "contradiction_rate": 0.0,
+   "confidence_note": "Confidence describes how consistent, direct and well-grounded the evidence is. It is NOT confidence that the claim is true, and it is independent of the score: a low score with high confidence means the papers consistently do not support the claim.",
+   "explanation": "“Regular physical activity reduces the risk of cardiovascular events by approximately 30%.” — mostly supported. Risk reduction reported across cohorts. Reported 20–40% is compatible with the claimed ≈30%.",
+   "score_definition": "Degree of support provided by the supplied documents. It is NOT the probability that the statement is true, that the papers are correct, or a measure of scientific consensus.",
+   "how_it_works": "Veritas does not read whole papers. For each claim it ranks the passages (about a paragraph each) of EVERY supplied document by similarity to the claim, and an LLM judges the top 4 of each document, one passage at a time and independently. Only those examined passages can influence the result; each is listed under the claim's 'evidence' with its label, attribution and the reason.",
+   "claims": [
+    {
+     "id": 1,
+     "text": "Regular physical activity reduces the risk of cardiovascular events by approximately 30%.",
+     "type": "causal",
+     "verifiability": "statistical",
+     "subject": "Regular physical activity",
+     "predicate": "reduces the risk of cardiovascular events",
+     "quantifiers": {
+      "value": 30,
+      "unit": "percent",
+      "comparator": "approximately"
+     },
+     "qualifiers": [],
+     "importance": 1.0,
+     "score": 75.0,
+     "raw_score": 0.75,
+     "verdict": "Mostly supported",
+     "confidence": "high",
+     "confidence_reasons": [
+      "2 relevant passages from 2 independent papers agree."
+     ],
+     "n_informative_passages": 2,
+     "n_documents": 2,
+     "passages_examined": 7,
+     "documents_with_evidence": [
+      "cohort_study",
+      "pooled_range"
+     ],
+     "key_evidence": "pooled_range_c001",
+     "evidence": [
+      {
+       "claim_id": 1,
+       "chunk_id": "cohort_study_c005",
+       "document_id": "cohort_study",
+       "page": 2,
+       "section": "Results",
+       "classification": "irrelevant",
+       "reason": "",
+       "limitations": [],
+       "quote": "",
+       "quote_verified": false,
+       "retrieval_score": 0.2803600113990466,
+       "rank": 1,
+       "attribution": "own_finding",
+       "weight": 1.0,
+       "numeric_status": "not_applicable",
+       "reported_values": [],
+       "partial_cause": "",
+       "note": "",
+       "passage": "Participants in the highest activity tertile had a 20% lower risk of cardiovascular events than those in the lowest tertile. Physical activity was not associated with life expectancy in this cohort after adjustment for age and sex."
+      },
+      {
+       "claim_id": 1,
+       "chunk_id": "cohort_study_c001",
+       "document_id": "cohort_study",
+       "page": 1,
+       "section": "Front matter",
+       "classification": "irrelevant",
+       "reason": "",
+       "limitations": [],
+       "quote": "",
+       "quote_verified": false,
+       "retrieval_score": 0.22345768759790968,
+       "rank": 2,
+       "attribution": "own_finding",
+       "weight": 1.0,
+       "numeric_status": "not_applicable",
+       "reported_values": [],
+       "partial_cause": "",
+       "note": "",
+       "passage": "Physical Activity and Cardiovascular Events: A Synthetic Test Paper"
+      },
+      {
+       "claim_id": 1,
+       "chunk_id": "cohort_study_c002",
+       "document_id": "cohort_study",
+       "page": 1,
+       "section": "Abstract",
+       "classification": "partially_supports",
+       "reason": "Association shown, but not causation.",
+       "limitations": [
+        "observational"
+       ],
+       "quote": "Higher levels of physical activity were associated with a lower incidence of cardiovascular events",
+       "quote_verified": true,
+       "retrieval_score": 0.18407328382765745,
+       "rank": 3,
+       "attribution": "own_finding",
+       "weight": 1.0,
+       "numeric_status": "not_reported",
+       "reported_values": [],
+       "partial_cause": "",
+       "note": "",
+       "passage": "We analysed a prospective cohort of 12,000 adults followed for ten years. Higher levels of physical activity were associated with a lower incidence of cardiovascular events (hazard ratio 0.80; 95% CI 0.75 to 0.86)."
+      },
+      {
+       "claim_id": 1,
+       "chunk_id": "cohort_study_c004",
+       "document_id": "cohort_study",
+       "page": 2,
+       "section": "Methods",
+       "classification": "irrelevant",
+       "reason": "",
+       "limitations": [],
+       "quote": "",
+       "quote_verified": false,
+       "retrieval_score": 0.1331680163690826,
+       "rank": 4,
+       "attribution": "own_finding",
+       "weight": 1.0,
+       "numeric_status": "not_applicable",
+       "reported_values": [],
+       "partial_cause": "",
+       "note": "",
+       "passage": "Participants completed a questionnaire on weekly physical activity. Cardiovascular events were ascertained from hospital records and national death registries."
+      },
+      {
+       "claim_id": 1,
+       "chunk_id": "pooled_range_c001",
+       "document_id": "pooled_range",
+       "page": 1,
+       "section": "Abstract",
+       "classification": "supports",
+       "reason": "Risk reduction reported across cohorts.",
+       "limitations": [],
+       "quote": "reduction in cardiovascular risk ranged from 20% to 40%",
+       "quote_verified": true,
+       "retrieval_score": 0.3194083112388323,
+       "rank": 1,
+       "attribution": "own_finding",
+       "weight": 1.0,
+       "numeric_status": "compatible",
+       "reported_values": [
+        {
+         "low": 20.0,
+         "high": 40.0,
+         "unit": "percent"
+        }
+       ],
+       "partial_cause": "",
+       "note": "Reported 20–40% is compatible with the claimed ≈30%.",
+       "passage": "Across our studies, regular physical activity reduced cardiovascular risk. The reduction in cardiovascular risk ranged from 20% to 40% depending on the cohort."
+      },
+      {
+       "claim_id": 1,
+       "chunk_id": "pooled_range_c002",
+       "document_id": "pooled_range",
+       "page": 1,
+       "section": "Methods",
+       "classification": "irrelevant",
+       "reason": "",
+       "limitations": [],
+       "quote": "",
+       "quote_verified": false,
+       "retrieval_score": 0.07233053567456621,
+       "rank": 2,
+       "attribution": "own_finding",
+       "weight": 1.0,
+       "numeric_status": "not_applicable",
+       "reported_values": [],
+       "partial_cause": "",
+       "note": "",
+       "passage": "We pooled four cohort studies that measured weekly physical activity in adults."
+      },
+      {
+       "claim_id": 1,
+       "chunk_id": "pooled_range_c003",
+       "document_id": "pooled_range",
+       "page": 1,
+       "section": "Discussion",
+       "classification": "insufficient",
+       "reason": "Someone else's view, rejected by the authors.",
+       "limitations": [],
+       "quote": "",
+       "quote_verified": false,
+       "retrieval_score": 0.03700958407918318,
+       "rank": 3,
+       "attribution": "mentioned_only",
+       "weight": 1.0,
+       "numeric_status": "not_applicable",
+       "reported_values": [],
+       "partial_cause": "",
+       "note": "Downgraded from 'contradicts': the statement is mentioned or quoted by the authors, not asserted as their own finding.",
+       "passage": "Smith (2010) argued that exercise has no effect on the heart, a view we do not share."
+      }
+     ]
+    }
+   ],
+   "skipped_claims": [],
+   "documents": [
+    {
+     "document_id": "cohort_study",
+     "filename": "cohort_study.pdf",
+     "pages": 3,
+     "chars": 1190,
+     "chunks": 6,
+     "sections": {
+      "Front matter": 1,
+      "Abstract": 1,
+      "Introduction": 1,
+      "Methods": 1,
+      "Results": 1,
+      "Discussion": 1
+     },
+     "extraction_quality": "good",
+     "duplicate_of": null,
+     "passages_examined": 4,
+     "informative_passages": 1
+    },
+    {
+     "document_id": "pooled_range",
+     "filename": "pooled_range.pdf",
+     "pages": 1,
+     "chars": 481,
+     "chunks": 3,
+     "sections": {
+      "Abstract": 1,
+      "Methods": 1,
+      "Discussion": 1
+     },
+     "extraction_quality": "good",
+     "duplicate_of": null,
+     "passages_examined": 3,
+     "informative_passages": 1
+    }
+   ],
+   "warnings": [],
+   "models": {
+    "llm": "simulato (FakeLLM dei test)",
+    "retriever": "tfidf",
+    "reranker": null
+   },
+   "timings_s": {
+    "ingestion": 0.01,
+    "claim_extraction": 0.0,
+    "retrieval": 0.79,
+    "evidence_evaluation": 0.0
+   }
+  },
+  "longevity": {
+   "verification_id": "b4c9a24279fe",
+   "text": "Physical activity increases life expectancy.",
+   "score": 0.0,
+   "verdict": "Contradicted",
+   "confidence": "medium",
+   "coverage": 1.0,
+   "contradiction_rate": 1.0,
+   "confidence_note": "Confidence describes how consistent, direct and well-grounded the evidence is. It is NOT confidence that the claim is true, and it is independent of the score: a low score with high confidence means the papers consistently do not support the claim.",
+   "explanation": "“Physical activity increases life expectancy.” — contradicted. No association with life expectancy was found.",
+   "score_definition": "Degree of support provided by the supplied documents. It is NOT the probability that the statement is true, that the papers are correct, or a measure of scientific consensus.",
+   "how_it_works": "Veritas does not read whole papers. For each claim it ranks the passages (about a paragraph each) of EVERY supplied document by similarity to the claim, and an LLM judges the top 4 of each document, one passage at a time and independently. Only those examined passages can influence the result; each is listed under the claim's 'evidence' with its label, attribution and the reason.",
+   "claims": [
+    {
+     "id": 1,
+     "text": "Physical activity increases life expectancy.",
+     "type": "causal",
+     "verifiability": "empirical",
+     "subject": "Physical activity",
+     "predicate": "increases life expectancy",
+     "quantifiers": null,
+     "qualifiers": [],
+     "importance": 1.0,
+     "score": 0.0,
+     "raw_score": -1.0,
+     "verdict": "Contradicted",
+     "confidence": "medium",
+     "confidence_reasons": [
+      "One direct passage."
+     ],
+     "n_informative_passages": 1,
+     "n_documents": 1,
+     "passages_examined": 4,
+     "documents_with_evidence": [
+      "cohort_study"
+     ],
+     "key_evidence": "cohort_study_c005",
+     "evidence": [
+      {
+       "claim_id": 1,
+       "chunk_id": "cohort_study_c005",
+       "document_id": "cohort_study",
+       "page": 2,
+       "section": "Results",
+       "classification": "contradicts",
+       "reason": "No association with life expectancy was found.",
+       "limitations": [
+        "single cohort"
+       ],
+       "quote": "Physical activity was not associated with",
+       "quote_verified": true,
+       "retrieval_score": 0.26554026039111905,
+       "rank": 1,
+       "attribution": "own_finding",
+       "weight": 1.0,
+       "numeric_status": "not_applicable",
+       "reported_values": [],
+       "partial_cause": "",
+       "note": "",
+       "passage": "Participants in the highest activity tertile had a 20% lower risk of cardiovascular events than those in the lowest tertile. Physical activity was not associated with life expectancy in this cohort after adjustment for age and sex."
+      },
+      {
+       "claim_id": 1,
+       "chunk_id": "cohort_study_c001",
+       "document_id": "cohort_study",
+       "page": 1,
+       "section": "Front matter",
+       "classification": "irrelevant",
+       "reason": "",
+       "limitations": [],
+       "quote": "",
+       "quote_verified": false,
+       "retrieval_score": 0.16615000614622452,
+       "rank": 2,
+       "attribution": "own_finding",
+       "weight": 1.0,
+       "numeric_status": "not_applicable",
+       "reported_values": [],
+       "partial_cause": "",
+       "note": "",
+       "passage": "Physical Activity and Cardiovascular Events: A Synthetic Test Paper"
+      },
+      {
+       "claim_id": 1,
+       "chunk_id": "cohort_study_c004",
+       "document_id": "cohort_study",
+       "page": 2,
+       "section": "Methods",
+       "classification": "irrelevant",
+       "reason": "",
+       "limitations": [],
+       "quote": "",
+       "quote_verified": false,
+       "retrieval_score": 0.09685442403931455,
+       "rank": 3,
+       "attribution": "own_finding",
+       "weight": 1.0,
+       "numeric_status": "not_applicable",
+       "reported_values": [],
+       "partial_cause": "",
+       "note": "",
+       "passage": "Participants completed a questionnaire on weekly physical activity. Cardiovascular events were ascertained from hospital records and national death registries."
+      },
+      {
+       "claim_id": 1,
+       "chunk_id": "cohort_study_c002",
+       "document_id": "cohort_study",
+       "page": 1,
+       "section": "Abstract",
+       "classification": "irrelevant",
+       "reason": "",
+       "limitations": [],
+       "quote": "",
+       "quote_verified": false,
+       "retrieval_score": 0.06936655424975502,
+       "rank": 4,
+       "attribution": "own_finding",
+       "weight": 1.0,
+       "numeric_status": "not_applicable",
+       "reported_values": [],
+       "partial_cause": "",
+       "note": "",
+       "passage": "We analysed a prospective cohort of 12,000 adults followed for ten years. Higher levels of physical activity were associated with a lower incidence of cardiovascular events (hazard ratio 0.80; 95% CI 0.75 to 0.86)."
+      }
+     ]
+    }
+   ],
+   "skipped_claims": [],
+   "documents": [
+    {
+     "document_id": "cohort_study",
+     "filename": "cohort_study.pdf",
+     "pages": 3,
+     "chars": 1190,
+     "chunks": 6,
+     "sections": {
+      "Front matter": 1,
+      "Abstract": 1,
+      "Introduction": 1,
+      "Methods": 1,
+      "Results": 1,
+      "Discussion": 1
+     },
+     "extraction_quality": "good",
+     "duplicate_of": null,
+     "passages_examined": 4,
+     "informative_passages": 1
+    }
+   ],
+   "warnings": [],
+   "models": {
+    "llm": "simulato (FakeLLM dei test)",
+    "retriever": "tfidf",
+    "reranker": null
+   },
+   "timings_s": {
+    "ingestion": 0.01,
+    "claim_extraction": 0.0,
+    "retrieval": 0.0,
+    "evidence_evaluation": 0.0
+   }
+  },
+  "wrong-paper": {
+   "verification_id": "e947645f37a6",
+   "text": "Regular physical activity reduces cardiovascular risk.",
+   "score": 0.0,
+   "verdict": "Insufficient evidence",
+   "confidence": "low",
+   "coverage": 0.0,
+   "contradiction_rate": 0.0,
+   "confidence_note": "Confidence describes how consistent, direct and well-grounded the evidence is. It is NOT confidence that the claim is true, and it is independent of the score: a low score with high confidence means the papers consistently do not support the claim.",
+   "explanation": "“Regular physical activity reduces the risk of cardiovascular events.” — none of the 2 passages examined establishes or refutes it.",
+   "score_definition": "Degree of support provided by the supplied documents. It is NOT the probability that the statement is true, that the papers are correct, or a measure of scientific consensus.",
+   "how_it_works": "Veritas does not read whole papers. For each claim it ranks the passages (about a paragraph each) of EVERY supplied document by similarity to the claim, and an LLM judges the top 4 of each document, one passage at a time and independently. Only those examined passages can influence the result; each is listed under the claim's 'evidence' with its label, attribution and the reason.",
+   "claims": [
+    {
+     "id": 1,
+     "text": "Regular physical activity reduces the risk of cardiovascular events.",
+     "type": "causal",
+     "verifiability": "empirical",
+     "subject": "Regular physical activity",
+     "predicate": "reduces the risk of cardiovascular events",
+     "quantifiers": null,
+     "qualifiers": [],
+     "importance": 1.0,
+     "score": 0.0,
+     "raw_score": 0.0,
+     "verdict": "Insufficient evidence",
+     "confidence": "low",
+     "confidence_reasons": [
+      "No passage establishes or refutes this claim."
+     ],
+     "n_informative_passages": 0,
+     "n_documents": 0,
+     "passages_examined": 2,
+     "documents_with_evidence": [],
+     "key_evidence": null,
+     "evidence": [
+      {
+       "claim_id": 1,
+       "chunk_id": "soil_paper_c001",
+       "document_id": "soil_paper",
+       "page": 1,
+       "section": "Abstract",
+       "classification": "irrelevant",
+       "reason": "",
+       "limitations": [],
+       "quote": "",
+       "quote_verified": false,
+       "retrieval_score": 0.15165103062667237,
+       "rank": 1,
+       "attribution": "own_finding",
+       "weight": 1.0,
+       "numeric_status": "not_applicable",
+       "reported_values": [],
+       "partial_cause": "",
+       "note": "",
+       "passage": "Soil nitrogen mineralisation was measured at three altitudes during the growing season."
+      },
+      {
+       "claim_id": 1,
+       "chunk_id": "soil_paper_c002",
+       "document_id": "soil_paper",
+       "page": 1,
+       "section": "Methods",
+       "classification": "irrelevant",
+       "reason": "",
+       "limitations": [],
+       "quote": "",
+       "quote_verified": false,
+       "retrieval_score": 0.13950474696802975,
+       "rank": 2,
+       "attribution": "own_finding",
+       "weight": 1.0,
+       "numeric_status": "not_applicable",
+       "reported_values": [],
+       "partial_cause": "",
+       "note": "",
+       "passage": "Soil cores were collected monthly and incubated in the laboratory for twenty eight days."
+      }
+     ]
+    }
+   ],
+   "skipped_claims": [],
+   "documents": [
+    {
+     "document_id": "soil_paper",
+     "filename": "soil_paper.pdf",
+     "pages": 1,
+     "chars": 238,
+     "chunks": 2,
+     "sections": {
+      "Abstract": 1,
+      "Methods": 1
+     },
+     "extraction_quality": "good",
+     "duplicate_of": null,
+     "passages_examined": 2,
+     "informative_passages": 0
+    }
+   ],
+   "warnings": [
+    "soil_paper.pdf: 2 passages were examined but none was judged relevant to any claim. If you expected otherwise, run `python -m veritas inspect soil_paper.pdf` to see exactly what text was extracted from it."
+   ],
+   "models": {
+    "llm": "simulato (FakeLLM dei test)",
+    "retriever": "tfidf",
+    "reranker": null
+   },
+   "timings_s": {
+    "ingestion": 0.0,
+    "claim_extraction": 0.0,
+    "retrieval": 0.0,
+    "evidence_evaluation": 0.0
+   }
+  }
+ }
+}

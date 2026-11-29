@@ -10,7 +10,6 @@
     <link rel="preload" href="fonts/newsreader-latin-wght-italic.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="styles.css" />
     <script src="config.js" defer></script>
-    <script src="mock-data.js" defer></script>
     <script src="app.js" defer></script>
   </head>
   <body>
@@ -77,16 +76,16 @@
 
           <div class="live-check" id="live-check" aria-hidden="true">
             <p class="live-claim" id="live-claim">
-              <span class="lc-before">La Torre Eiffel si trova a </span><span class="lc-target is-refutes is-marked">Berlino</span><span class="lc-fix is-visible">Parigi</span><span class="lc-after">.</span><sup class="lc-ref is-visible">1</sup>
+              <span class="lc-before">Gli antibiotici curano le infezioni </span><span class="lc-target is-refutes is-marked">virali</span><span class="lc-fix is-visible">batteriche</span><span class="lc-after">.</span><sup class="lc-ref is-visible">1</sup>
             </p>
             <p class="live-verdict is-visible" id="live-verdict">
               <span class="chip chip-refutes">Smentita</span>
-              <span class="live-source"><sup>1</sup> Wikipedia: Eiffel Tower</span>
+              <span class="live-source"><sup>1</sup> Paper citato, p. 2, Introduzione</span>
             </p>
           </div>
           <p class="sr-only">
-            Esempio di verifica: l'affermazione "La Torre Eiffel si trova a Berlino" viene smentita, perché
-            secondo la fonte si trova a Parigi.
+            Esempio di verifica: l'affermazione "Gli antibiotici curano le infezioni virali" viene smentita,
+            perché secondo il paper citato curano quelle batteriche.
           </p>
 
           <div class="hero-foot">
@@ -188,15 +187,16 @@
           <div class="try-copy">
             <h2 id="try-title">Prova a ingannarlo.</h2>
             <p class="lead">
-              Su Veritas ogni post arriva già verificato. Tocca il bollino per vedere fonte e affidabilità,
-              oppure scrivi tu una frase da controllare.
+              Su Veritas ogni post arriva già verificato contro i paper che cita. Tocca il bollino per vedere
+              fonte e affidabilità, oppure verifica tu un testo con i tuoi PDF.
             </p>
             <ol class="steps">
-              <li><strong>Cerca.</strong> Trova le 3 frasi più vicine al post tra oltre 132.000 frasi di Wikipedia.</li>
-              <li><strong>Valuta.</strong> Un modello addestrato sul dataset FEVER pesa ogni frase: conferma, smentisce o non c'entra.</li>
-              <li><strong>Decide.</strong> Dà un verdetto solo se la prova è netta. Altrimenti te lo dice.</li>
+              <li><strong>Scompone.</strong> Divide il testo in affermazioni semplici, ognuna verificabile da sola.</li>
+              <li><strong>Cerca.</strong> In ogni paper trova i passaggi più vicini a ciascuna affermazione, con pagina e sezione.</li>
+              <li><strong>Valuta.</strong> Un modello linguistico giudica un passaggio alla volta, citandolo parola per parola.</li>
+              <li><strong>Decide.</strong> Il punteggio nasce da regole fisse, senza IA: stesse prove, stesso risultato.</li>
             </ol>
-            <p class="fine">Prototipo: per ora il modello lavora in inglese, su frasi di Wikipedia.</p>
+            <p class="fine">Il punteggio dice quanto i paper forniti sostengono il testo, non se è vero in assoluto.</p>
           </div>
 
           <div class="phone-stage" id="phone-stage">
@@ -208,7 +208,7 @@
               </button>
               <button class="guide-item" type="button" data-guide="own">
                 <span class="guide-num" aria-hidden="true">2</span>
-                <span class="guide-text"><strong>Apri Verifica tu</strong> e scrivi una frase da controllare.</span>
+                <span class="guide-text"><strong>Apri Verifica tu</strong> e controlla un testo con i tuoi PDF.</span>
               </button>
             </div>
 
@@ -237,14 +237,27 @@
                   <div class="app-view" id="view-check" role="tabpanel" aria-labelledby="tab-check" hidden>
                     <form class="own-check" id="own-check" novalidate>
                       <p class="own-demo" id="own-demo" hidden>
-                        Demo senza modello collegato: puoi provare solo le frasi qui sotto.
+                        Demo senza modello collegato: per verificare un tuo testo serve il modello di Veritas acceso.
+                        <button type="button" class="text-link" id="own-example">Apri un esempio</button>
                       </p>
-                      <label for="own-claim">Scrivi una frase da verificare <span>(in inglese)</span></label>
-                      <textarea id="own-claim" rows="3" maxlength="300" placeholder="Es. Paris is the capital of France."></textarea>
-                      <p class="own-hint" id="own-hint" hidden>Sembra italiano: il modello per ora capisce solo l'inglese.</p>
+                      <label for="own-claim">Testo da verificare <span id="own-limit">(max 500 caratteri, meglio in inglese)</span></label>
+                      <textarea id="own-claim" rows="4" maxlength="500" placeholder="Es. Regular exercise reduces cardiovascular risk by 30%."></textarea>
+                      <p class="own-hint" id="own-hint" hidden>Sembra italiano: per ora il modello funziona meglio con testi in inglese.</p>
+                      <div class="own-papers">
+                        <span class="own-label" id="papers-label">Paper da usare come fonte</span>
+                        <label class="file-btn">
+                          <input type="file" id="own-files" accept="application/pdf,.pdf" multiple aria-describedby="papers-label" />
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                          Carica PDF
+                        </label>
+                        <ul class="file-list" id="file-list" aria-label="PDF scelti"></ul>
+                        <div class="paper-picks" id="paper-picks" hidden>
+                          <span>oppure scegli tra i paper sul server:</span>
+                          <div class="pick-list" id="pick-list"></div>
+                        </div>
+                      </div>
+                      <p class="own-error" id="own-error" role="alert"></p>
                       <button class="btn btn-block" type="submit">Verifica</button>
-                      <p class="own-examples-label">Oppure prova con:</p>
-                      <div class="own-examples" id="own-examples"></div>
                     </form>
                   </div>
 
@@ -266,7 +279,7 @@
                   </section>
                 </div>
               </div>
-              <p class="phone-caption" id="phone-caption">Modalità demo.</p>
+              <p class="phone-caption" id="phone-caption"></p>
             </div>
           </div>
         </div>

@@ -1,0 +1,48 @@
+{
+  "_info": "Post del feed. 'claim' è il testo inviato al modello (meglio in inglese); 'papers' sono i PDF nella cartella papers/ del server. Dopo ogni modifica: python genera_feed.py (nel progetto di Ste) per rigenerare feed-results.json.",
+  "posts": [
+    {
+      "id": "cardio",
+      "name": "Elena Ferri",
+      "handle": "@elena.cardio",
+      "time": "2 h",
+      "initials": "EF",
+      "color": "#2dd4bf",
+      "text": "Muoversi fa bene al cuore: l'attività fisica regolare riduce il rischio di eventi cardiovascolari di circa il 30%.",
+      "claim": "Regular physical activity reduces cardiovascular risk by approximately 30%.",
+      "papers": [
+        { "file": "cohort_study.pdf", "title": "Physical Activity and Cardiovascular Events", "meta": "Paper di prova, studio di coorte" },
+        { "file": "pooled_range.pdf", "title": "Exercise and Heart Disease: Pooled Evidence", "meta": "Paper di prova, analisi aggregata" }
+      ],
+      "comments": "41"
+    },
+    {
+      "id": "longevity",
+      "name": "Benessere Ogni Giorno",
+      "handle": "@benessere.ognigiorno",
+      "time": "5 h",
+      "initials": "BG",
+      "color": "#fca5a5",
+      "text": "Fare sport allunga la vita, lo dice la scienza! Chi si allena vive di più.",
+      "claim": "Physical activity increases life expectancy.",
+      "papers": [
+        { "file": "cohort_study.pdf", "title": "Physical Activity and Cardiovascular Events", "meta": "Paper di prova, studio di coorte" }
+      ],
+      "comments": "1,2k"
+    },
+    {
+      "id": "wrong-paper",
+      "name": "Coach Marco",
+      "handle": "@coach.marco",
+      "time": "1 g",
+      "initials": "CM",
+      "color": "#c4b5fd",
+      "text": "Nuovo studio: l'esercizio regolare protegge il cuore! Fonte qui sotto 👇",
+      "claim": "Regular physical activity reduces cardiovascular risk.",
+      "papers": [
+        { "file": "soil_paper.pdf", "title": "Nitrogen Cycling in Alpine Soils", "meta": "Paper di prova, scienze del suolo" }
+      ],
+      "comments": "88"
+    }
+  ]
+}

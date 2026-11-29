@@ -1,4 +1,5 @@
-// Veritas — sito v2. Nessuna dipendenza esterna.
+// Veritas — sito. Nessuna dipendenza esterna.
+// Il telefono è collegato all'MVP di Ste (api.py): testo + paper PDF → punteggio, verdetto, fonti.
 (() => {
   "use strict";
 
@@ -7,15 +8,16 @@
   const params = new URLSearchParams(window.location.search);
   const config = {
     apiBaseUrl: resolveApiBaseUrl(params.get("api"), base.apiBaseUrl),
-    requestTimeoutMs: base.requestTimeoutMs || 60000,
-    defaultK: base.defaultK || 3,
-    maxClaimChars: base.maxClaimChars || 300,
+    pollIntervalMs: base.pollIntervalMs || 1500,
+    jobTimeoutMs: base.jobTimeoutMs || 15 * 60 * 1000,
+    maxTextChars: base.maxTextChars || 500,
+    maxFiles: base.maxFiles || 5,
+    maxPdfMb: base.maxPdfMb || 50,
     newsletterAction: base.newsletterAction || "",
     contactEmail: base.contactEmail || "",
     linkedinUrl: base.linkedinUrl || "",
   };
   const isLive = config.apiBaseUrl !== "";
-  const mocks = Array.isArray(window.VERITAS_MOCKS) ? window.VERITAS_MOCKS : [];
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ?api= è accettato solo verso localhost: un link condiviso non deve poter
@@ -62,76 +64,58 @@
   const ICONS = {
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     cross: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
+    partial: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 12h12"/></svg>',
     question: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.2 9a3 3 0 1 1 4.3 2.7c-.9.4-1.5 1.2-1.5 2.2v.4"/><path d="M12 18h.01"/></svg>',
-    lens: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>',
-    external: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg>',
-    heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
     bubble: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18.5V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8.5z"/></svg>',
+    doc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>',
+    close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>',
   };
 
-  const LABEL_NEI = "NOT ENOUGH INFO";
-  // Stesse parole in tutto il sito: Verificato / Smentito / Non verificato.
+  // Verdetti dell'MVP (decision.py) → parole del sito. Quattro famiglie di colore.
   const VERDICTS = {
-    SUPPORTS: { css: "supports", post: "Verificato", claim: "Verificata", icon: ICONS.check },
-    REFUTES: { css: "refutes", post: "Smentito", claim: "Smentita", icon: ICONS.cross },
-    [LABEL_NEI]: { css: "nei", post: "Non verificato", claim: "Non verificata", icon: ICONS.question },
+    "Strongly supported": { key: "supports", badge: "Verificato", title: "Fortemente supportato", icon: ICONS.check },
+    "Supported": { key: "supports", badge: "Verificato", title: "Supportato", icon: ICONS.check },
+    "Mostly supported": { key: "supports", badge: "Verificato", title: "In gran parte supportato", icon: ICONS.check },
+    "Partially supported": { key: "partial", badge: "Parziale", title: "Supportato in parte", icon: ICONS.partial },
+    "Weakly supported": { key: "partial", badge: "Debole", title: "Supporto debole", icon: ICONS.partial },
+    "Mixed evidence": { key: "partial", badge: "Contrastante", title: "Prove contrastanti", icon: ICONS.partial },
+    "Contradicted": { key: "refutes", badge: "Smentito", title: "Smentito dalle fonti", icon: ICONS.cross },
+    "Insufficient evidence": { key: "nei", badge: "Non verificato", title: "Prove insufficienti", icon: ICONS.question },
+    "No verifiable claims": { key: "nei", badge: "Non verificabile", title: "Niente da verificare", icon: ICONS.question },
   };
-  // Le motivazioni arrivano in inglese da fact_checker.py.
-  const REASONS = {
-    "Self-referential personal claims are not reliably verifiable in the corpus":
-      "Le affermazioni personali (come «My name is…») non si possono verificare con le fonti.",
-    "No evidence was retrieved": "Non abbiamo trovato nessuna frase pertinente nelle fonti.",
-    "Retrieved passages did not contain enough relevant context for the claim":
-      "Le frasi trovate non parlano abbastanza da vicino di questo argomento.",
-    "Strong evidence supports both labels": "Ci sono prove forti sia a favore sia contro: serve una verifica umana.",
-    "No sentence provided sufficiently strong directional evidence":
-      "Nessuna frase trovata è abbastanza netta da confermare o smentire.",
+  const describeVerdict = (verdict) =>
+    VERDICTS[verdict] || { key: "nei", badge: "Non verificato", title: verdict || "Risultato sconosciuto", icon: ICONS.question };
+
+  const LEVELS_IT = { low: "bassa", medium: "media", high: "alta" };
+  const EVIDENCE_IT = {
+    supports: "a favore",
+    partially_supports: "in parte a favore",
+    contradicts: "contro",
+    insufficient: "non decisivi",
+    irrelevant: "non pertinenti",
   };
+  const VERIFIABILITY_IT = { subjective: "soggettiva", ambiguous: "ambigua" };
 
-  const percent = new Intl.NumberFormat("it-IT", { style: "percent", maximumFractionDigits: 0 });
-  const fmtPct = (value) => percent.format(Math.min(1, Math.max(0, Number(value) || 0)));
-
-  // Il corpus FEVER è tokenizzato: "-LRB-" al posto di "(", spazi prima della punteggiatura…
-  function cleanFeverText(text) {
-    return String(text)
-      .replace(/-LRB-/g, "(").replace(/-RRB-/g, ")")
-      .replace(/-LSB-/g, "[").replace(/-RSB-/g, "]")
-      .replace(/-LCB-/g, "{").replace(/-RCB-/g, "}")
-      .replace(/-COLON-/g, ":")
-      .replace(/``\s*/g, "“").replace(/\s*''/g, "”")
-      .replace(/([(\[{])\s+/g, "$1").replace(/\s+([)\]}])/g, "$1")
-      .replace(/\s+([,.;:!?%])/g, "$1")
-      .replace(/\s+('s|'re|'ve|'ll|'d|'m|n't)\b/gi, "$1")
-      .replace(/\s{2,}/g, " ")
-      .trim();
-  }
-
-  // Ogni frase inizia con il titolo della pagina Wikipedia: "[Paris] Paris is…"
-  function parseEvidence(raw) {
-    const match = /^\[([^\]]+)\]\s*/.exec(String(raw));
-    const title = match ? cleanFeverText(match[1]) : null;
-    const body = cleanFeverText(match ? String(raw).slice(match[0].length) : raw);
-    const url = title ? `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}` : null;
-    return { title, body, url };
-  }
-
-  const normalizeClaim = (text) => String(text).toLowerCase().replace(/\s+/g, " ").replace(/[.!?\s]+$/, "").trim();
+  // Le 5 fasi della pipeline (pipeline.py: "1/5 …" … "5/5 …")
+  const STEPS_IT = ["Leggo i PDF", "Individuo le affermazioni", "Cerco i passaggi nei paper", "Valuto le prove", "Calcolo il punteggio"];
 
   const NON_ENGLISH = /\b(il|lo|gli|della|delle|dello|degli|dei|che|non|sono|nel|nella|una|perché|anche|più|questo|questa|el|los|las|del|por|está|es)\b/gi;
   const looksNonEnglish = (text) => (text.match(NON_ENGLISH) || []).length + (/[àèéìòù]/i.test(text) ? 1 : 0) >= 2;
+  const shorten = (text, max) => (String(text).length > max ? `${String(text).slice(0, max - 1).trimEnd()}…` : String(text));
+  const formatMb = (bytes) =>
+    bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
 
   function isValidResult(data) {
     return (
-      data && typeof data === "object" && typeof data.claim === "string" &&
-      Object.prototype.hasOwnProperty.call(VERDICTS, data.predicted_label) &&
-      typeof data.confidence === "number" && Array.isArray(data.evidence_used) && Array.isArray(data.evidence_scores)
+      data && typeof data === "object" && typeof data.verdict === "string" &&
+      Array.isArray(data.claims) && Array.isArray(data.documents)
     );
   }
 
   class CheckError extends Error {
     constructor(kind, message, detail) {
       super(message || kind);
-      this.kind = kind; // network | timeout | invalid | server | demo
+      this.kind = kind; // network | timeout | invalid | server | job | demo
       this.userMessage = message || null;
       this.detail = detail;
     }
@@ -146,22 +130,13 @@
     toastTimer = setTimeout(() => (el.hidden = true), 2400);
   }
 
-  // ================================================================ Dati (API o demo)
-  async function fetchCheck(claim) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), config.requestTimeoutMs);
+  // ================================================================ Dati: API dell'MVP
+  async function apiFetch(path, options = {}) {
     let response;
     try {
-      response = await fetch(`${config.apiBaseUrl}/api/check`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ claim, k: config.defaultK }),
-        signal: controller.signal,
-      });
+      response = await fetch(`${config.apiBaseUrl}${path}`, options);
     } catch (error) {
-      throw new CheckError(error.name === "AbortError" ? "timeout" : "network", null, error);
-    } finally {
-      clearTimeout(timer);
+      throw new CheckError("network", null, error);
     }
     let data = null;
     try {
@@ -173,8 +148,36 @@
       const kind = response.status >= 500 ? "server" : "invalid";
       throw new CheckError(kind, kind === "invalid" ? data?.error?.message : null, data);
     }
-    if (!isValidResult(data)) throw new CheckError("server", null, data);
     return data;
+  }
+
+  // Avvia la verifica e ne segue l'avanzamento finché non finisce.
+  async function verifyRemote({ text, files = [], papers = [] }, { onStep, isCancelled }) {
+    const form = new FormData();
+    form.append("text", text);
+    files.forEach((file) => form.append("files", file, file.name));
+    papers.forEach((name) => form.append("papers", name));
+    const { job_id: jobId } = await apiFetch("/api/verify", { method: "POST", body: form });
+
+    const deadline = Date.now() + config.jobTimeoutMs;
+    while (Date.now() < deadline) {
+      if (isCancelled()) throw new CheckError("cancelled");
+      const job = await apiFetch(`/api/verify/${encodeURIComponent(jobId)}`);
+      if (job.status === "done") {
+        if (!isValidResult(job.result)) throw new CheckError("server", null, job);
+        return job.result;
+      }
+      if (job.status === "error") throw new CheckError("job", job.error?.message, job.error);
+      onStep(job);
+      await sleep(config.pollIntervalMs);
+    }
+    throw new CheckError("timeout");
+  }
+
+  async function loadJson(url) {
+    const response = await fetch(url, { cache: "no-cache" });
+    if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+    return response.json();
   }
 
   // ================================================================ Navbar
@@ -228,10 +231,16 @@
   }
 
   // ================================================================ Hero: verifica dal vivo
+  // Esempi illustrativi: frase, parola sotto esame, verdetto e fonte (paper citato, pagina, sezione).
+  const HERO_VERDICTS = {
+    supports: { css: "supports", label: "Verificata", icon: ICONS.check },
+    refutes: { css: "refutes", label: "Smentita", icon: ICONS.cross },
+    nei: { css: "nei", label: "Prove insufficienti", icon: ICONS.question },
+  };
   const HERO_EXAMPLES = [
-    { before: "La Torre Eiffel si trova a ", target: "Berlino", after: ".", verdict: "REFUTES", fix: "Parigi", source: "Wikipedia: Eiffel Tower" },
-    { before: "La Terra gira ", target: "intorno al Sole", after: ".", verdict: "SUPPORTS", source: "Wikipedia: Earth's orbit" },
-    { before: "Einstein, in segreto, ", target: "odiava il caffè", after: ".", verdict: LABEL_NEI, source: null },
+    { before: "Gli antibiotici curano le infezioni ", target: "virali", after: ".", verdict: "refutes", fix: "batteriche", source: "Paper citato, p. 2, Introduzione" },
+    { before: "L'attività fisica riduce il rischio cardiovascolare ", target: "di circa il 30%", after: ".", verdict: "supports", source: "Paper citato, p. 1, Abstract" },
+    { before: "Il caffè ", target: "migliora la memoria", after: ".", verdict: "nei", source: null },
   ];
 
   function initHero() {
@@ -263,7 +272,7 @@
     }
 
     async function play(example) {
-      const verdict = VERDICTS[example.verdict];
+      const verdict = HERO_VERDICTS[example.verdict];
       const parts = {
         before: h("span", { class: "lc-before" }),
         target: h("span", { class: "lc-target" }),
@@ -294,10 +303,10 @@
         parts.ref.classList.add("is-visible");
       }
       verdictRow.replaceChildren(
-        h("span", { class: `chip chip-${verdict.css}` }, h("span", { icon: verdict.icon, "aria-hidden": "true" }), verdict.claim),
+        h("span", { class: `chip chip-${verdict.css}` }, h("span", { icon: verdict.icon, "aria-hidden": "true" }), verdict.label),
         example.source
           ? h("span", { class: "live-source" }, h("sup", { text: "1" }), ` ${example.source}`)
-          : h("span", { class: "live-source", text: "Nessuna fonte abbastanza netta." })
+          : h("span", { class: "live-source", text: "Nessun passaggio abbastanza chiaro nel paper." })
       );
       $$("svg", verdictRow).forEach((svg) => svg.parentElement.replaceWith(svg));
       await sleep(200);
@@ -354,54 +363,28 @@
   }
 
   // ================================================================ Telefono
-  // Post del feed. In modalità demo compaiono solo quelli con una risposta registrata in
-  // mock-data.js; con il modello collegato compaiono tutti e vengono verificati dal vivo.
-  // Per registrare risposte vere per tutti: backend/genera_demo.py
-  const POSTS = [
-    {
-      id: "earth", name: "Elena Ferri", handle: "@elena.astro", time: "2 h", initials: "EF", color: "#2dd4bf",
-      text: "Ripasso per i miei studenti: è la Terra a girare intorno al Sole, non il contrario.",
-      paper: { meta: "Articolo divulgativo, astronomia", title: "Il modello eliocentrico, spiegato semplice" },
-      comments: "41", claim: "The Earth revolves around the Sun.",
-    },
-    {
-      id: "sun", name: "Il Bar della Scienza", handle: "@barscienza", time: "3 h", initials: "BS", color: "#fca5a5",
-      text: "Svegliatevi: è il Sole che gira intorno alla Terra. Ce lo nascondono da secoli!",
-      comments: "1,8k", claim: "The Sun revolves around the Earth.",
-    },
-    {
-      id: "penicillin", name: "Storia della Medicina", handle: "@storia.medicina", time: "6 h", initials: "SM", color: "#93c5fd",
-      text: "1928, Londra: Alexander Fleming scopre la penicillina. Da qui nascono gli antibiotici.",
-      paper: { meta: "Articolo divulgativo, medicina", title: "Come una muffa ha cambiato la medicina" },
-      comments: "126", claim: "Penicillin was discovered by Alexander Fleming.",
-    },
-    {
-      id: "einstein", name: "Curiosità Geniali", handle: "@curiosita.geniali", time: "8 h", initials: "CG", color: "#c4b5fd",
-      text: "Lo sapevi? Einstein in segreto odiava il caffè. Ecco perché lavorava solo di notte…",
-      comments: "1,2k", claim: "Albert Einstein secretly disliked the taste of coffee.",
-    },
-    {
-      id: "curie", name: "Donne nella Scienza", handle: "@donnenellascienza", time: "1 g", initials: "DS", color: "#f6d39a",
-      text: "Marie Curie ha vinto due premi Nobel: per la fisica nel 1903 e per la chimica nel 1911.",
-      comments: "402", claim: "Marie Curie won two Nobel Prizes.",
-    },
-    {
-      id: "eiffel", name: "Quiz Lampo", handle: "@quizlampo", time: "2 g", initials: "QL", color: "#a7f3d0",
-      text: "Domanda lampo: la Torre Eiffel si trova a Berlino. Vero o falso? 👇",
-      comments: "207", claim: "The Eiffel Tower is located in Berlin.",
-    },
-  ];
+  // Feed: post da feed.json, risultati già calcolati in feed-results.json (genera_feed.py),
+  // come farebbe la piattaforma alla pubblicazione. "Verifica tu" chiama l'API dal vivo.
 
-  const DOC_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>';
-
-  // Affidabilità = quanto la frase più forte trovata SOSTIENE il post (probabilità SUPPORTS del modello).
-  // Verificato → alta, smentito → bassa. Se il modello non dà un verdetto non la mostriamo.
-  // Non è una probabilità calibrata: è il punteggio del modello.
-  function reliability(result) {
-    if (result.predicted_label === LABEL_NEI) return null;
-    if (result.predicted_label === "SUPPORTS") return Math.min(1, Math.max(0, result.confidence));
-    const supports = result.evidence_scores.map((row) => Number(row.SUPPORTS) || 0);
-    return supports.length ? Math.max(...supports) : Math.max(0, 1 - result.confidence);
+  // Riassunto di un risultato dell'MVP per l'interfaccia.
+  function summarize(result, paperTitles = new Map()) {
+    const verdict = describeVerdict(result.verdict);
+    const docs = new Map(result.documents.map((doc) => [doc.document_id, doc]));
+    const sources = [];
+    for (const claim of result.claims) {
+      const evidence = claim.evidence.find((item) => item.chunk_id === claim.key_evidence);
+      if (!evidence) continue;
+      const file = docs.get(evidence.document_id)?.filename || evidence.document_id;
+      sources.push({
+        quote: evidence.quote_verified && evidence.quote ? evidence.quote : shorten(evidence.passage, 240),
+        title: paperTitles.get(file) || file,
+        page: evidence.page,
+        section: evidence.section,
+        classification: evidence.classification,
+      });
+    }
+    const hasScore = verdict.key !== "nei" && typeof result.score === "number";
+    return { ...verdict, score: hasScore ? Math.round(result.score) : null, sources };
   }
 
   function initPhone() {
@@ -411,20 +394,19 @@
     const scrim = $("#sheet-scrim");
     const screen = $("#phone-screen");
     const stage = $("#phone-stage");
-    const results = new Map(); // claim normalizzato -> risultato
-    const mockClaims = new Set(mocks.map((mock) => normalizeClaim(mock.claim)));
-    const posts = isLive ? POSTS : POSTS.filter((post) => mockClaims.has(normalizeClaim(post.claim)));
+    const caption = $("#phone-caption");
+    let posts = [];
+    let feedResults = {};
+    let simulated = false;
     let lastTrigger = null;
     let requestId = 0;
-    let loadingTimer = null;
+    const badges = new Map(); // post.id -> { badge, score }
 
-    // ---------------------------------------------------------- Modalità
+    // ---------------------------------------------------------- Modalità e orologio
     $("#app-mode").textContent = isLive ? "Live" : "Demo";
     $("#app-mode").classList.toggle("is-live", isLive);
+    $("#app-mode").title = isLive ? "Verifica tu è collegato al modello" : "Verifica tu non è collegato al modello";
     $("#own-demo").hidden = isLive;
-    $("#phone-caption").textContent = isLive
-      ? "Collegato al modello di Veritas."
-      : "Modalità demo: verdetti registrati dal nostro modello.";
 
     const clock = $("#phone-clock");
     const tick = () => (clock.textContent = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }));
@@ -432,100 +414,101 @@
     setInterval(tick, 20000);
 
     // ---------------------------------------------------------- Feed
-    const badges = new Map(); // post.id -> pulsante del bollino
-    feed.replaceChildren(...posts.map(renderPost));
+    const paperTitlesFor = (post) => new Map((post?.papers || []).map((paper) => [paper.file, paper.title]));
 
     function renderPost(post) {
       const badge = h("button", { class: "badge is-pending", type: "button", disabled: true }, h("span", { class: "badge-spin", "aria-hidden": "true" }), "Verifica…");
       const score = h("span", { class: "rel" }, h("span", { class: "rel-label", text: "Affidabilità" }), h("strong", { class: "rel-value", text: "…" }));
       badges.set(post.id, { badge, score });
       badge.addEventListener("click", () => openPost(post));
+      const [first, ...others] = post.papers || [];
       return h(
         "li",
         { class: "post", "data-post": post.id },
         h(
           "div",
           { class: "post-head" },
-          h("span", { class: "avatar", style: { "--avatar": post.color }, "aria-hidden": "true", text: post.initials }),
+          h("span", { class: "avatar", style: { "--avatar": post.color || "#2dd4bf" }, "aria-hidden": "true", text: post.initials }),
           h("div", { class: "post-who" }, h("strong", { text: post.name }), h("span", { text: `${post.handle}, ${post.time}` }))
         ),
         h("p", { class: "post-text", text: post.text }),
-        post.paper
+        first
           ? h(
               "div",
               { class: "paper" },
-              h("span", { class: "paper-icon", icon: DOC_ICON }),
-              h("span", { class: "paper-body" }, h("span", { class: "paper-meta", text: post.paper.meta }), h("strong", { text: post.paper.title }))
+              h("span", { class: "paper-icon", icon: ICONS.doc }),
+              h(
+                "span",
+                { class: "paper-body" },
+                h("span", { class: "paper-meta", text: others.length ? `${first.meta}, +${others.length} paper` : first.meta }),
+                h("strong", { text: first.title })
+              )
             )
           : null,
         h(
           "div",
           { class: "post-foot" },
-          h("span", { class: "meta" }, h("span", { icon: ICONS.bubble, style: { display: "contents" } }), h("span", { class: "sr-only", text: "Commenti:" }), post.comments),
+          h("span", { class: "meta" }, h("span", { icon: ICONS.bubble, style: { display: "contents" } }), h("span", { class: "sr-only", text: "Commenti:" }), post.comments || "0"),
           score,
           badge
         )
       );
     }
 
-    function showPostResult(post, result) {
+    function showPostResult(post) {
       const { badge, score } = badges.get(post.id);
-      const verdict = VERDICTS[result.predicted_label];
-      const value = reliability(result);
+      const result = feedResults[post.id];
       const hinted = badge.classList.contains("is-hinted");
       badge.disabled = false;
-      badge.className = `badge badge-${verdict.css}${hinted ? " is-hinted" : ""}`;
-      badge.setAttribute("aria-label", `${verdict.post}: apri fonte e affidabilità del post di ${post.name}`);
-      badge.replaceChildren(h("span", { icon: verdict.icon, style: { display: "contents" } }), verdict.post);
-      $(".rel-value", score).textContent = value === null ? "n.d." : fmtPct(value);
-      score.className = `rel rel-${verdict.css}`;
-      score.title = value === null ? "Nessuna fonte abbastanza netta per calcolarla" : "Quanto la fonte più forte sostiene il post";
+      if (!result) {
+        badge.className = `badge badge-nei${hinted ? " is-hinted" : ""}`;
+        badge.textContent = "In attesa";
+        badge.setAttribute("aria-label", `Il post di ${post.name} non è ancora stato verificato`);
+        $(".rel-value", score).textContent = "n.d.";
+        return;
+      }
+      const summary = summarize(result, paperTitlesFor(post));
+      badge.className = `badge badge-${summary.key}${hinted ? " is-hinted" : ""}`;
+      badge.setAttribute("aria-label", `${summary.badge}: apri fonte e affidabilità del post di ${post.name}`);
+      badge.replaceChildren(h("span", { icon: summary.icon, style: { display: "contents" } }), summary.badge);
+      $(".rel-value", score).textContent = summary.score === null ? "n.d." : `${summary.score}/100`;
+      score.className = `rel rel-${summary.key}`;
+      score.title = summary.score === null ? "Prove insufficienti per un punteggio" : "Quanto i paper citati sostengono il post";
     }
 
-    function showPostError(post) {
-      const { badge, score } = badges.get(post.id);
-      const hinted = badge.classList.contains("is-hinted");
-      badge.disabled = false;
-      badge.className = `badge badge-error${hinted ? " is-hinted" : ""}`;
-      badge.textContent = "Riprova";
-      badge.setAttribute("aria-label", `Verifica non riuscita: riprova il post di ${post.name}`);
-      $(".rel-value", score).textContent = "n.d.";
-    }
-
-    async function verifyFeed() {
+    async function revealFeed() {
       for (const post of posts) {
-        try {
-          const result = await getResult(post.claim, isLive ? 0 : 350);
-          showPostResult(post, result);
-        } catch (error) {
-          console.error("[Veritas] Verifica del post non riuscita:", post.id, error.kind || error);
-          showPostError(post);
-        }
+        if (!reduceMotion) await sleep(320);
+        showPostResult(post);
       }
       placeGuide();
     }
 
-    async function getResult(claim, demoDelay = 1100) {
-      const key = normalizeClaim(claim);
-      if (results.has(key)) return results.get(key);
-      let result;
-      if (isLive) result = await fetchCheck(claim);
-      else {
-        if (!reduceMotion) await sleep(demoDelay);
-        const found = mocks.find((mock) => normalizeClaim(mock.claim) === key);
-        if (!found) throw new CheckError("demo");
-        result = JSON.parse(JSON.stringify(found));
+    async function loadFeed() {
+      try {
+        const [feedData, resultsData] = await Promise.all([loadJson("feed.json"), loadJson("feed-results.json").catch(() => ({ results: {} }))]);
+        posts = Array.isArray(feedData.posts) ? feedData.posts : [];
+        feedResults = resultsData.results || {};
+        simulated = Boolean(resultsData.simulated);
+      } catch (error) {
+        console.error("[Veritas] Feed non caricato:", error);
+        feed.replaceChildren(h("li", { class: "feed-empty", text: "Il feed non si è caricato. Ricarica la pagina." }));
+        return;
       }
-      results.set(key, result);
-      return result;
+      feed.replaceChildren(...posts.map(renderPost));
+      caption.textContent = [
+        simulated ? "Anteprima con paper di prova e giudizi simulati." : "Post verificati dal modello di Veritas.",
+        isLive ? "Verifica tu è collegato al modello." : "",
+      ].join(" ").trim();
+      setGuide(1);
+      requestAnimationFrame(placeGuide);
+      // I bollini compaiono quando il telefono entra in vista.
+      new IntersectionObserver((entries, observer) => {
+        if (!entries[0].isIntersecting) return;
+        observer.disconnect();
+        revealFeed();
+      }, { threshold: 0.25 }).observe(screen);
     }
-
-    // I post si verificano quando il telefono entra in vista (si vede il "Verifica…").
-    new IntersectionObserver((entries, observer) => {
-      if (!entries[0].isIntersecting) return;
-      observer.disconnect();
-      verifyFeed();
-    }, { threshold: 0.25 }).observe(screen);
 
     // ---------------------------------------------------------- Schede
     const tabs = $$(".tab");
@@ -550,38 +533,109 @@
       });
     });
 
-    // ---------------------------------------------------------- Verifica tu
+    // ---------------------------------------------------------- Verifica tu: testo + PDF
     const ownForm = $("#own-check");
     const ownInput = $("#own-claim");
     const ownHint = $("#own-hint");
-    ownInput.maxLength = config.maxClaimChars;
-    ownInput.addEventListener("input", () => (ownHint.hidden = !looksNonEnglish(ownInput.value)));
-    ownInput.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
-        event.preventDefault();
-        ownForm.requestSubmit();
-      }
+    const ownError = $("#own-error");
+    const fileInput = $("#own-files");
+    const fileList = $("#file-list");
+    const picks = new Set(); // nomi dei paper scelti dal server
+    let chosenFiles = [];
+
+    ownInput.maxLength = config.maxTextChars;
+    $("#own-limit").textContent = `(max ${config.maxTextChars} caratteri, meglio in inglese)`;
+    ownInput.addEventListener("input", () => {
+      ownHint.hidden = !looksNonEnglish(ownInput.value);
+      ownError.textContent = "";
     });
+
+    const totalPapers = () => chosenFiles.length + picks.size;
+
+    function renderFiles() {
+      fileList.replaceChildren(
+        ...chosenFiles.map((file, index) =>
+          h(
+            "li",
+            {},
+            h("span", { class: "file-name", text: file.name }),
+            h("span", { class: "file-size", text: formatMb(file.size) }),
+            h("button", {
+              class: "file-remove",
+              type: "button",
+              "aria-label": `Togli ${file.name}`,
+              icon: ICONS.close,
+              onclick: () => {
+                chosenFiles.splice(index, 1);
+                renderFiles();
+              },
+            })
+          )
+        )
+      );
+    }
+
+    fileInput.addEventListener("change", () => {
+      ownError.textContent = "";
+      for (const file of fileInput.files) {
+        const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+        if (!isPdf) ownError.textContent = `${file.name} non è un PDF.`;
+        else if (file.size > config.maxPdfMb * 1024 * 1024) ownError.textContent = `${file.name} supera i ${config.maxPdfMb} MB.`;
+        else if (totalPapers() >= config.maxFiles) ownError.textContent = `Puoi usare al massimo ${config.maxFiles} PDF per verifica.`;
+        else if (!chosenFiles.some((f) => f.name === file.name && f.size === file.size)) chosenFiles.push(file);
+      }
+      fileInput.value = "";
+      renderFiles();
+    });
+
+    async function loadServerPapers() {
+      try {
+        const { papers } = await apiFetch("/api/papers");
+        if (!papers?.length) return;
+        const titles = new Map(posts.flatMap((post) => (post.papers || []).map((paper) => [paper.file, paper.title])));
+        $("#pick-list").replaceChildren(
+          ...papers.map((paper) =>
+            h("button", {
+              class: "pick",
+              type: "button",
+              "aria-pressed": "false",
+              text: titles.get(paper.file) || paper.file,
+              title: paper.file,
+              onclick: (event) => {
+                const button = event.currentTarget;
+                if (picks.has(paper.file)) picks.delete(paper.file);
+                else if (totalPapers() >= config.maxFiles) return (ownError.textContent = `Puoi usare al massimo ${config.maxFiles} PDF per verifica.`);
+                else picks.add(paper.file);
+                button.setAttribute("aria-pressed", String(picks.has(paper.file)));
+              },
+            })
+          )
+        );
+        $("#paper-picks").hidden = false;
+      } catch (error) {
+        console.warn("[Veritas] Paper del server non disponibili:", error.kind || error);
+      }
+    }
+
     ownForm.addEventListener("submit", (event) => {
       event.preventDefault();
-      const claim = ownInput.value.trim();
-      if (!claim) return ownInput.focus();
-      verifyOwn(claim, $("button[type=submit]", ownForm));
+      if (!isLive) return verifyOwn({}, $("button[type=submit]", ownForm)); // demo: spiega cosa serve
+      const text = ownInput.value.trim();
+      if (!text) {
+        ownError.textContent = "Scrivi il testo da verificare.";
+        return ownInput.focus();
+      }
+      if (!totalPapers()) {
+        ownError.textContent = "Aggiungi almeno un PDF da usare come fonte.";
+        return fileInput.focus();
+      }
+      verifyOwn({ text, files: [...chosenFiles], papers: [...picks] }, $("button[type=submit]", ownForm));
     });
-    const examples = mocks.filter((mock) => !posts.some((post) => normalizeClaim(post.claim) === normalizeClaim(mock.claim)));
-    $("#own-examples").replaceChildren(
-      ...(examples.length ? examples : mocks).slice(0, 3).map((mock) =>
-        h("button", {
-          type: "button",
-          text: mock.claim,
-          onclick: (event) => {
-            ownInput.value = mock.claim;
-            ownHint.hidden = true;
-            verifyOwn(mock.claim, event.currentTarget);
-          },
-        })
-      )
-    );
+
+    $("#own-example").addEventListener("click", () => {
+      const post = posts.find((item) => feedResults[item.id]);
+      if (post) openPost(post);
+    });
 
     // ---------------------------------------------------------- Pannello del risultato
     function openSheet(trigger) {
@@ -594,8 +648,7 @@
       });
     }
     function closeSheet() {
-      requestId++;
-      clearInterval(loadingTimer);
+      requestId++; // ferma il controllo dello stato: la verifica sul server finisce comunque
       sheet.classList.remove("is-open");
       scrim.classList.remove("is-open");
       setTimeout(() => {
@@ -631,41 +684,80 @@
     const closeRow = () =>
       h("div", { class: "sheet-actions" }, h("button", { class: "btn btn-ghost", type: "button", text: "Chiudi", onclick: closeSheet }));
 
-    function sourceLink(evidence) {
-      if (!evidence.url) return null;
-      return h(
-        "a",
-        { class: "src", href: evidence.url, target: "_blank", rel: "noopener noreferrer", title: "Apri la pagina su Wikipedia" },
-        `Wikipedia: ${evidence.title}`,
-        h("span", { icon: ICONS.external, style: { display: "contents" } })
-      );
-    }
-
-    function renderLoading() {
-      const steps = ["Cerco le frasi più vicine…", "Le confronto con la tua frase…", "Decido con prudenza…"];
-      let i = 0;
-      const label = h("span", { text: steps[0] });
+    // Avanzamento reale della pipeline (5 fasi), aggiornato a ogni controllo dello stato.
+    function renderProgress() {
+      const started = Date.now();
+      const items = STEPS_IT.map((label) => h("li", { class: "progress-step" }, h("span", { class: "progress-dot", "aria-hidden": "true" }), h("span", { class: "progress-label", text: label })));
+      const status = h("p", { class: "progress-status", text: "Invio il testo e i PDF…" });
       sheetBody.replaceChildren(
-        h("h3", { class: "sr-only", id: "sheet-title", text: "Verifica in corso" }),
-        h("div", { class: "sheet-loading" }, h("span", { class: "scan", "aria-hidden": "true" }), label)
+        h("h3", { class: "sv-progress-title", id: "sheet-title", tabindex: "-1", text: "Verifica in corso" }),
+        h("ol", { class: "progress" }, items),
+        status,
+        h("p", { class: "sv-note", text: "Può richiedere qualche minuto: il modello legge i passaggi uno alla volta." })
       );
-      clearInterval(loadingTimer);
-      loadingTimer = setInterval(() => (label.textContent = steps[++i % steps.length]), 900);
+      $("#sheet-title").focus({ preventScroll: true });
+      return (job) => {
+        const match = /^(\d)\/5/.exec(job.step || "");
+        const current = job.status === "queued" ? 0 : match ? Math.max(1, Number(match[1])) : 1;
+        items.forEach((item, index) => {
+          item.classList.toggle("is-done", index + 1 < current);
+          item.classList.toggle("is-current", index + 1 === current);
+        });
+        const passages = /\((\d+) passages\)/.exec(job.step || "");
+        if (passages && items[3]) $(".progress-label", items[3]).textContent = `Valuto le prove (${passages[1]} passaggi)`;
+        const seconds = Math.round((Date.now() - started) / 1000);
+        status.textContent = job.status === "queued" ? `In coda: posizione ${job.position || 1}` : `In corso da ${seconds} s`;
+      };
     }
 
-    // Risultato compatto: verdetto, affidabilità, fonte. Il "come" è in una sezione apribile.
-    function renderResult(result, { isPost }) {
-      const verdict = VERDICTS[result.predicted_label];
-      const value = reliability(result);
-      const used = new Set(result.evidence_used);
-      const reason = result.abstention_reason ? REASONS[result.abstention_reason] || result.abstention_reason : null;
+    function evidenceCounts(claim) {
+      const counts = {};
+      claim.evidence.forEach((item) => (counts[item.classification] = (counts[item.classification] || 0) + 1));
+      return counts;
+    }
 
-      const sources = result.evidence_used.length
-        ? result.evidence_used.map((raw) => {
-            const parsed = parseEvidence(raw);
-            return h("div", { class: "evidence" }, h("p", { text: parsed.body }), sourceLink(parsed));
-          })
-        : [h("p", { class: "sv-empty", text: "Nessuna fonte abbastanza netta per confermare o smentire." })];
+    // Risultato compatto: verdetto, affidabilità, fonti. Il "come" è in una sezione apribile.
+    function renderResult(result, { paperTitles, isExample }) {
+      const summary = summarize(result, paperTitles);
+      const sources = summary.sources.length
+        ? summary.sources.slice(0, 3).map((source) =>
+            h(
+              "div",
+              { class: `evidence ev-${source.classification}` },
+              h("p", { class: "ev-quote", text: `“${source.quote}”` }),
+              h("p", { class: "ev-meta" }, h("span", { class: "ev-label", text: EVIDENCE_IT[source.classification] || "" }), `${source.title}, p. ${source.page}, ${source.section}`)
+            )
+          )
+        : [h("p", { class: "sv-empty", text: "Nessun passaggio dei paper conferma o smentisce il testo." })];
+
+      const claims = result.claims.map((claim) => {
+        const verdict = describeVerdict(claim.verdict);
+        const counts = evidenceCounts(claim);
+        const total = claim.evidence.length || 1;
+        const parts = ["supports", "partially_supports", "contradicts", "insufficient", "irrelevant"].filter((k) => counts[k]);
+        return h(
+          "div",
+          { class: "how-claim" },
+          h("p", { class: "how-claim-text", text: `“${claim.text}”` }),
+          h(
+            "p",
+            { class: "how-claim-meta" },
+            h("span", { class: `mini-chip mc-${verdict.key}`, text: verdict.title }),
+            verdict.key === "nei" ? "" : `, ${Math.round(claim.score)}/100`,
+            `, solidità delle prove ${LEVELS_IT[claim.confidence] || claim.confidence}`
+          ),
+          h(
+            "div",
+            { class: "stack", role: "img", "aria-label": parts.map((k) => `${counts[k]} ${EVIDENCE_IT[k]}`).join(", ") },
+            parts.map((k) => h("span", { class: `seg seg-${k}`, style: { width: `${(counts[k] / total) * 100}%` } }))
+          ),
+          h("p", { class: "stack-values", text: `${claim.evidence.length} passaggi letti: ${parts.map((k) => `${counts[k]} ${EVIDENCE_IT[k]}`).join(", ")}` })
+        );
+      });
+
+      const skipped = (result.skipped_claims || []).map((claim) =>
+        h("p", { class: "sv-how", text: `Non verificata perché ${VERIFIABILITY_IT[claim.verifiability] || claim.verifiability}: “${claim.text}”` })
+      );
 
       const how = h(
         "details",
@@ -673,78 +765,57 @@
         h("summary", { text: "Come ha valutato il modello" }),
         h("p", {
           class: "sv-how",
-          text: `Ha confrontato la frase con le ${result.evidence_scores.length || "poche"} frasi più vicine trovate su Wikipedia. Per un verdetto serve una frase sopra l'80%.`,
+          text: `Ha diviso il testo in ${result.claims.length} ${result.claims.length === 1 ? "affermazione" : "affermazioni"}. Per ognuna ha cercato i passaggi più simili in ${result.documents.length === 1 ? "il paper" : `ognuno dei ${result.documents.length} paper`} e un modello linguistico li ha giudicati uno alla volta.`,
         }),
-        reason ? h("p", { class: "sv-how", text: reason }) : null,
-        result.evidence_scores.map((row) => {
-          const parsed = parseEvidence(row.text);
-          const s = Number(row.SUPPORTS) || 0;
-          const r = Number(row.REFUTES) || 0;
-          const n = Number(row[LABEL_NEI]) || 0;
-          return h(
-            "div",
-            { class: "how-row" },
-            h("p", {}, parsed.body, used.has(row.text) ? h("span", { class: "used-tag", text: "fonte" }) : null),
-            h(
-              "div",
-              { class: "stack", role: "img", "aria-label": `Conferma ${fmtPct(s)}, smentisce ${fmtPct(r)}, neutra ${fmtPct(n)}` },
-              h("span", { class: "s", style: { width: `${s * 100}%` } }),
-              h("span", { class: "r", style: { width: `${r * 100}%` } }),
-              h("span", { class: "n", style: { width: `${n * 100}%` } })
-            ),
-            h(
-              "div",
-              { class: "stack-values", "aria-hidden": "true" },
-              h("span", { text: `Conferma ${fmtPct(s)}` }),
-              h("span", { text: `Smentisce ${fmtPct(r)}` }),
-              h("span", { text: `Neutra ${fmtPct(n)}` })
-            )
-          );
-        }),
-        h("p", { class: "sv-note", text: "L'affidabilità è il punteggio del modello, non una probabilità che sia vero." })
+        claims,
+        skipped,
+        result.warnings?.length ? h("div", { class: "sv-warnings" }, h("p", { text: "Avvisi tecnici (in inglese):" }), h("ul", {}, result.warnings.map((w) => h("li", { text: w })))) : null,
+        h("p", { class: "sv-note", text: `Solidità delle prove: ${LEVELS_IT[result.confidence] || result.confidence}. L'affidabilità misura quanto i paper forniti sostengono il testo: non è la probabilità che sia vero.` })
       );
 
       sheetBody.replaceChildren(
         h(
           "div",
-          { class: `sv sv-${verdict.css}` },
+          { class: `sv sv-${summary.key}` },
+          isExample ? h("p", { class: "sv-example", text: "Esempio dal feed" }) : null,
           h(
             "div",
             { class: "sv-head" },
-            h("div", { class: "sv-icon", icon: verdict.icon, "aria-hidden": "true" }),
-            h("h3", { class: "sv-title", id: "sheet-title", tabindex: "-1", text: isPost ? verdict.post : verdict.claim })
+            h("div", { class: "sv-icon", icon: summary.icon, "aria-hidden": "true" }),
+            h("h3", { class: "sv-title", id: "sheet-title", tabindex: "-1", text: summary.title })
           ),
           h(
             "div",
             { class: "sv-score" },
-            h("div", { class: "sv-score-row" }, h("span", { text: "Affidabilità" }), h("strong", { text: value === null ? "n.d." : fmtPct(value) })),
+            h("div", { class: "sv-score-row" }, h("span", { text: "Affidabilità" }), h("strong", { text: summary.score === null ? "n.d." : `${summary.score}/100` })),
             h(
               "div",
-              { class: "meter", role: "img", "aria-label": value === null ? "Affidabilità non disponibile" : `Affidabilità ${fmtPct(value)}` },
+              { class: "meter", role: "img", "aria-label": summary.score === null ? "Affidabilità non disponibile" : `Affidabilità ${summary.score} su 100` },
               h("div", { class: "meter-fill" })
             )
           ),
-          h("p", { class: "sv-label", text: result.evidence_used.length > 1 ? "Fonti" : "Fonte" }),
+          h("p", { class: "sv-label", text: summary.sources.length > 1 ? "Fonti" : "Fonte" }),
           sources,
           how,
           closeRow()
         )
       );
       const fill = $(".meter-fill", sheetBody);
-      if (value !== null) requestAnimationFrame(() => requestAnimationFrame(() => (fill.style.width = `${value * 100}%`)));
+      if (summary.score !== null) requestAnimationFrame(() => requestAnimationFrame(() => (fill.style.width = `${summary.score}%`)));
       $("#sheet-title").focus({ preventScroll: true });
     }
 
     function renderError(error, retry) {
       const messages = {
-        network: "Il servizio di verifica non risponde. Riprova tra qualche istante.",
-        timeout: "La verifica sta impiegando troppo. Riprova tra poco.",
+        network: "Il servizio di verifica non risponde. Controlla che il modello sia acceso e riprova.",
+        timeout: "La verifica sta impiegando troppo. Riprova più tardi.",
         server: "La verifica non è andata a buon fine. Riprova.",
-        invalid: "Questa frase non si può verificare. Controlla il testo e riprova.",
-        demo: "Questa è una demo senza modello collegato: qui puoi verificare solo le frasi di esempio. Con il modello collegato funziona con qualsiasi frase in inglese.",
+        invalid: "Questa richiesta non si può verificare. Controlla testo e PDF.",
+        job: "La verifica non è andata a buon fine. Riprova.",
+        demo: "Questa è una demo senza modello collegato: per verificare un tuo testo serve il modello di Veritas acceso. Intanto puoi aprire i post del feed.",
       };
       if (error.kind !== "demo") console.error("[Veritas] Errore di verifica:", error.kind, error.detail || error);
-      const canRetry = ["network", "timeout", "server"].includes(error.kind);
+      const canRetry = ["network", "timeout", "server", "job"].includes(error.kind) && retry;
       sheetBody.replaceChildren(
         h("h3", { class: "sr-only", id: "sheet-title", tabindex: "-1", text: error.kind === "demo" ? "Modello non collegato" : "Verifica non riuscita" }),
         h("p", { class: error.kind === "demo" ? "sv-demo" : "sv-error", role: "alert", text: error.userMessage || messages[error.kind] || messages.server }),
@@ -758,38 +829,36 @@
       $("#sheet-title").focus({ preventScroll: true });
     }
 
-    async function openPost(post) {
-      const { badge } = badges.get(post.id);
+    function openPost(post) {
+      const { badge } = badges.get(post.id) || {};
       if (guideStep === 1) setGuide(2);
-      const id = ++requestId;
-      openSheet(badge);
-      if (!results.has(normalizeClaim(post.claim))) renderLoading();
-      try {
-        const result = await getResult(post.claim, 0);
-        if (id !== requestId) return;
-        clearInterval(loadingTimer);
-        showPostResult(post, result);
-        renderResult(result, { isPost: true });
-      } catch (error) {
-        if (id !== requestId) return;
-        clearInterval(loadingTimer);
-        renderError(error instanceof CheckError ? error : new CheckError("server", null, error), () => openPost(post));
+      requestId++;
+      openSheet(badge || $("#tab-feed"));
+      const result = feedResults[post.id];
+      if (!result) {
+        sheetBody.replaceChildren(
+          h("h3", { class: "sr-only", id: "sheet-title", tabindex: "-1", text: "Post non ancora verificato" }),
+          h("p", { class: "sv-demo", text: "Questo post non è ancora stato verificato: va lanciato genera_feed.py con il modello." }),
+          closeRow()
+        );
+        return $("#sheet-title").focus({ preventScroll: true });
       }
+      renderResult(result, { paperTitles: paperTitlesFor(post), isExample: !badge || $("#tab-check").getAttribute("aria-selected") === "true" });
     }
 
-    async function verifyOwn(claim, trigger) {
+    async function verifyOwn(input, trigger) {
       const id = ++requestId;
       openSheet(trigger);
-      if (!results.has(normalizeClaim(claim))) renderLoading();
+      if (!isLive) return renderError(new CheckError("demo"));
+      const update = renderProgress();
       try {
-        const result = await getResult(claim);
+        const result = await verifyRemote(input, { onStep: update, isCancelled: () => id !== requestId });
         if (id !== requestId) return;
-        clearInterval(loadingTimer);
-        renderResult(result, { isPost: false });
+        const titles = new Map(posts.flatMap((post) => (post.papers || []).map((paper) => [paper.file, paper.title])));
+        renderResult(result, { paperTitles: titles });
       } catch (error) {
-        if (id !== requestId) return;
-        clearInterval(loadingTimer);
-        renderError(error instanceof CheckError ? error : new CheckError("server", null, error), () => verifyOwn(claim, trigger));
+        if (id !== requestId || error.kind === "cancelled") return;
+        renderError(error instanceof CheckError ? error : new CheckError("server", null, error), () => verifyOwn(input, trigger));
       }
     }
 
@@ -802,7 +871,7 @@
     function setGuide(step) {
       guideStep = Math.max(guideStep, step);
       $$(".is-hinted", screen).forEach((el) => el.classList.remove("is-hinted"));
-      const firstBadge = posts.length ? badges.get(posts[0].id).badge : null;
+      const firstBadge = posts.length ? badges.get(posts[0].id)?.badge : null;
       if (guideStep === 1 && firstBadge) firstBadge.classList.add("is-hinted");
       if (guideStep === 2) $("#tab-check").classList.add("is-hinted");
       guideFor("post").classList.toggle("is-active", guideStep === 1);
@@ -832,13 +901,12 @@
       const stageBox = stage.getBoundingClientRect();
       const phoneBox = $(".phone", stage).getBoundingClientRect();
       const targets = {
-        post: posts.length ? badges.get(posts[0].id).badge : null,
+        post: posts.length ? badges.get(posts[0].id)?.badge : null,
         own: $("#tab-check"),
       };
       guideItems.forEach((item) => {
         const target = targets[item.dataset.guide];
         const box = target?.getBoundingClientRect();
-        // Se il bersaglio è nascosto o fuori dal telefono, resta all'ultima posizione utile.
         if (!box || !box.height || box.bottom < phoneBox.top || box.top > phoneBox.bottom) return;
         const top = box.top + box.height / 2 - stageBox.top - item.offsetHeight / 2;
         item.style.top = `${Math.max(0, top)}px`;
@@ -849,8 +917,11 @@
     wide.addEventListener("change", placeGuide);
     $("#view-feed").addEventListener("scroll", placeGuide, { passive: true });
     document.fonts?.ready.then(placeGuide);
+
     setGuide(1);
-    requestAnimationFrame(placeGuide);
+    loadFeed().then(() => {
+      if (isLive) loadServerPapers();
+    });
   }
 
   // ================================================================ Newsletter

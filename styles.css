@@ -371,6 +371,7 @@ h3 { font-size: 21px; letter-spacing: -0.01em; line-height: 1.25; }
 .rel-value { font-size: 14px; color: var(--text); font-weight: 800; }
 .rel-supports .rel-value { color: var(--ok-text); }
 .rel-refutes .rel-value { color: var(--bad-text); }
+.rel-partial .rel-value { color: var(--nei-text); }
 .rel-nei .rel-value { color: var(--faint); }
 .badge {
   margin-left: auto; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap;
@@ -383,7 +384,8 @@ h3 { font-size: 21px; letter-spacing: -0.01em; line-height: 1.25; }
 .badge-spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(45, 212, 191, 0.25); border-top-color: var(--teal-light); animation: spin 0.8s linear infinite; }
 .badge-supports { color: var(--ok-text); background: rgba(76, 190, 130, 0.16); box-shadow: inset 0 0 0 1px rgba(76, 190, 130, 0.5); }
 .badge-refutes { color: var(--bad-text); background: rgba(224, 82, 82, 0.16); box-shadow: inset 0 0 0 1px rgba(224, 82, 82, 0.5); }
-.badge-nei { color: var(--nei-text); background: rgba(224, 168, 74, 0.16); box-shadow: inset 0 0 0 1px rgba(224, 168, 74, 0.5); }
+.badge-partial { color: var(--nei-text); background: rgba(224, 168, 74, 0.16); box-shadow: inset 0 0 0 1px rgba(224, 168, 74, 0.5); }
+.badge-nei { color: var(--dim); background: rgba(157, 180, 201, 0.12); box-shadow: inset 0 0 0 1px rgba(157, 180, 201, 0.35); }
 .badge-error { color: var(--text); background: rgba(255, 255, 255, 0.08); }
 .badge:not(:disabled) { animation: badge-in 0.35s var(--ease-out); }
 @keyframes badge-in { from { transform: scale(0.85); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -445,7 +447,8 @@ h3 { font-size: 21px; letter-spacing: -0.01em; line-height: 1.25; }
 .sv-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .sv-supports { --v: var(--ok); --vt: var(--ok-text); --vs: rgba(76, 190, 130, 0.14); }
 .sv-refutes { --v: var(--bad); --vt: var(--bad-text); --vs: rgba(224, 82, 82, 0.14); }
-.sv-nei { --v: var(--nei); --vt: var(--nei-text); --vs: rgba(224, 168, 74, 0.14); }
+.sv-partial { --v: var(--nei); --vt: var(--nei-text); --vs: rgba(224, 168, 74, 0.14); }
+.sv-nei { --v: var(--dim); --vt: var(--text); --vs: rgba(157, 180, 201, 0.12); }
 .sv-icon { color: var(--v); background: var(--vs); }
 .sv-title { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: var(--vt); outline: none; }
 .sv-summary { color: var(--dim); font-size: 14.5px; margin-top: 10px; }
@@ -628,3 +631,72 @@ h3 { font-size: 21px; letter-spacing: -0.01em; line-height: 1.25; }
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
   .is-hinted { animation: none !important; box-shadow: 0 0 0 2px var(--teal-light) !important; }
 }
+
+/* ---------------------------------------------------------------- MVP: Verifica tu con PDF */
+.feed-empty { padding: 24px 18px; color: var(--dim); }
+.own-papers { display: flex; flex-direction: column; gap: 8px; }
+.own-label { font-weight: 700; }
+.file-btn {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 700; color: var(--teal-light);
+  box-shadow: inset 0 0 0 1px rgba(45, 212, 191, 0.45); position: relative;
+}
+.file-btn:hover { background: rgba(14, 165, 164, 0.1); }
+.file-btn:focus-within { outline: 2px solid var(--teal-light); outline-offset: 3px; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.file-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.file-list { list-style: none; display: grid; gap: 6px; }
+.file-list:empty { display: none; }
+.file-list li {
+  display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 12px; border-radius: 12px;
+  background: rgba(30, 58, 138, 0.22); border: 1px solid var(--line); font-size: 13.5px;
+}
+.file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-size { color: var(--faint); font-size: 12.5px; white-space: nowrap; }
+.file-remove { width: 26px; height: 26px; border: 0; border-radius: 50%; background: none; cursor: pointer; color: var(--dim); display: grid; place-items: center; }
+.file-remove:hover { background: rgba(255, 255, 255, 0.08); color: var(--text); }
+.file-remove svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.paper-picks { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--faint); margin-top: 4px; }
+.pick-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.pick {
+  cursor: pointer; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--dim);
+  padding: 5px 11px; font-size: 13px; text-align: left;
+}
+.pick[aria-pressed="true"] { border-color: var(--teal-light); color: var(--text); background: rgba(14, 165, 164, 0.16); }
+.own-error { font-size: 13.5px; color: var(--bad-text); }
+.own-error:empty { display: none; }
+
+/* Avanzamento della verifica: le 5 fasi della pipeline */
+.sv-progress-title { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; outline: none; margin-top: 6px; }
+.progress { list-style: none; margin-top: 14px; display: grid; gap: 4px; }
+.progress-step { display: flex; align-items: center; gap: 10px; color: var(--faint); font-size: 14.5px; padding: 5px 0; }
+.progress-dot { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(157, 180, 201, 0.35); flex-shrink: 0; }
+.progress-step.is-done { color: var(--dim); }
+.progress-step.is-done .progress-dot { background: var(--teal); box-shadow: none; }
+.progress-step.is-current { color: var(--text); font-weight: 700; }
+.progress-step.is-current .progress-dot { box-shadow: inset 0 0 0 2px var(--teal-light); animation: hint 1.6s ease-out infinite; }
+.progress-status { margin-top: 12px; font-size: 13.5px; color: var(--dim); font-variant-numeric: tabular-nums; }
+
+/* Risultato: fonti con pagina e sezione, dettaglio per affermazione */
+.sv-example { font-size: 12.5px; color: var(--faint); margin-bottom: 8px; }
+.ev-quote { font-size: 14.5px; line-height: 1.45; }
+.ev-meta { margin-top: 8px; font-size: 12.5px; color: var(--faint); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.ev-label { font-weight: 700; color: var(--teal-light); }
+.ev-contradicts .ev-label { color: var(--bad-text); }
+.ev-partially_supports .ev-label { color: var(--nei-text); }
+.how-claim { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.how-claim-text { font-family: var(--serif); font-style: italic; font-size: 15.5px; line-height: 1.35; }
+.how-claim-meta { margin-top: 6px; font-size: 13px; color: var(--dim); }
+.mini-chip { font-weight: 700; }
+.mc-supports { color: var(--ok-text); }
+.mc-partial { color: var(--nei-text); }
+.mc-refutes { color: var(--bad-text); }
+.mc-nei { color: var(--dim); }
+.stack .seg-supports { background: var(--ok); }
+.stack .seg-partially_supports { background: #9bd3a8; }
+.stack .seg-contradicts { background: var(--bad); }
+.stack .seg-insufficient { background: var(--nei); }
+.stack .seg-irrelevant { background: rgba(157, 180, 201, 0.3); }
+.sv-warnings { margin-top: 12px; font-size: 12.5px; color: var(--faint); }
+.sv-warnings ul { padding-left: 18px; margin-top: 4px; display: grid; gap: 3px; }
+.how-claim .stack-values { display: block; font-variant-numeric: normal; }
