@@ -366,6 +366,22 @@
   // Feed: post da feed.json, risultati già calcolati in feed-results.json (genera_feed.py),
   // come farebbe la piattaforma alla pubblicazione. "Verifica tu" chiama l'API dal vivo.
 
+  // La citazione dell'MVP è un pezzo del passaggio e può fermarsi a metà frase
+  // ("Physical activity was not associated with"): la mostriamo dentro la sua frase intera.
+  function quoteInContext(quote, passage) {
+    const text = String(passage || "").replace(/\s+/g, " ").trim();
+    const q = String(quote || "").replace(/\s+/g, " ").trim();
+    const at = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1;
+    if (at < 0) return { before: "", quote: q || shorten(text, 240), after: "" };
+    const head = text.slice(0, at).match(/^.*[.!?]\s/s); // fino all'ultima fine frase prima della citazione
+    const tail = text.slice(at + q.length).match(/^.*?[.!?](?=\s|$)/s); // fino alla prima fine frase dopo
+    let before = text.slice(head ? head[0].length : 0, at);
+    let after = tail ? tail[0] : text.slice(at + q.length);
+    if (before.length > 160) before = `…${before.slice(-160).replace(/^\S*\s/, "")}`;
+    if (after.length > 160) after = `${after.slice(0, 160).replace(/\s\S*$/, "")}…`;
+    return { before, quote: text.slice(at, at + q.length), after };
+  }
+
   // Riassunto di un risultato dell'MVP per l'interfaccia.
   function summarize(result, paperTitles = new Map()) {
     const verdict = describeVerdict(result.verdict);
@@ -376,7 +392,7 @@
       if (!evidence) continue;
       const file = docs.get(evidence.document_id)?.filename || evidence.document_id;
       sources.push({
-        quote: evidence.quote_verified && evidence.quote ? evidence.quote : shorten(evidence.passage, 240),
+        context: quoteInContext(evidence.quote_verified ? evidence.quote : "", evidence.passage),
         title: paperTitles.get(file) || file,
         page: evidence.page,
         section: evidence.section,
@@ -724,7 +740,7 @@
             h(
               "div",
               { class: `evidence ev-${source.classification}` },
-              h("p", { class: "ev-quote", text: `“${source.quote}”` }),
+              h("p", { class: "ev-quote" }, "“", source.context.before, h("mark", { text: source.context.quote }), source.context.after, "”"),
               h("p", { class: "ev-meta" }, h("span", { class: "ev-label", text: EVIDENCE_IT[source.classification] || "" }), `${source.title}, p. ${source.page}, ${source.section}`)
             )
           )

@@ -700,3 +700,6 @@ h3 { font-size: 21px; letter-spacing: -0.01em; line-height: 1.25; }
 .sv-warnings { margin-top: 12px; font-size: 12.5px; color: var(--faint); }
 .sv-warnings ul { padding-left: 18px; margin-top: 4px; display: grid; gap: 3px; }
 .how-claim .stack-values { display: block; font-variant-numeric: normal; }
+.ev-quote mark { color: inherit; background: rgba(45, 212, 191, 0.2); border-radius: 3px; padding: 0 2px; }
+.ev-contradicts .ev-quote mark { background: rgba(224, 82, 82, 0.22); }
+.ev-partially_supports .ev-quote mark { background: rgba(224, 168, 74, 0.22); }
